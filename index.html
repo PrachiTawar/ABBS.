@@ -164,10 +164,9 @@
       align-self: flex-end; background: var(--ink); color: var(--paper);
       font-family: var(--mono); font-size: 11px; font-weight: 600;
       letter-spacing: .05em; border: none; border-radius: 4px; padding: .4rem .85rem;
-      cursor: pointer;
-      transition: background.2s, border-color.2s;
+      cursor: pointer; transition: background .2s;
     }
-    .submit-review-btn:hover { background: var(--accent); cursor: pointer; }
+    .submit-review-btn:hover { background: var(--accent); }
     .existing-review { font-size: 11px; color: var(--muted); margin-top: .4rem; font-style: italic; line-height: 1.5; }
     .existing-review strong { color: var(--ink2); font-style: normal; }
 
@@ -218,6 +217,37 @@
       transition: opacity .3s, transform .3s; pointer-events: none;
     }
     .toast.show { opacity: 1; transform: none; }
+
+    /* ── Recommended section ────────────────────────────────────────────── */
+    .rec-section {
+      max-width: 1100px; margin: 0 auto;
+      padding: 0 2rem 3rem; animation: fadeUp .5s ease both;
+    }
+    .rec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+    .rec-title {
+      font-family: var(--serif); font-size: 1.35rem; font-weight: 700;
+      color: var(--ink); letter-spacing: -.01em;
+    }
+    .rec-title span { color: var(--accent); }
+    .rec-subtitle { font-size: 11px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+    .rec-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+    /* Recommended card gets a gold left border to distinguish it */
+    .rec-grid .card { border-left: 3px solid var(--gold); }
+    .rec-grid .card .card-stripe { background: var(--gold) !important; }
+    .rec-empty {
+      font-size: 12.5px; color: var(--muted); padding: 1.5rem 0;
+      font-style: italic;
+    }
+    @media (max-width: 600px) {
+      .rec-section { padding: 0 1.25rem 2.5rem; }
+      .rec-grid { grid-template-columns: 1fr; }
+    }
 
     @media (max-width: 600px) {
       .controls { top: 48px; } .hero { padding: 1.75rem 1.25rem 1.5rem; }
@@ -281,6 +311,19 @@
 <!-- Grid -->
 <div class="main"><div class="grid" id="grid"></div></div>
 
+<!-- Recommended for You -->
+<section class="rec-section" id="recSection" style="display:none">
+  <div class="rec-head">
+    <div>
+      <div class="rec-title">Recommended <span>for You</span></div>
+      <div class="rec-subtitle">Based on what you're browsing</div>
+    </div>
+  </div>
+  <div class="rec-grid" id="recGrid">
+    <p class="rec-empty">Hover or click a resource to see recommendations.</p>
+  </div>
+</section>
+
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
@@ -323,6 +366,7 @@
       // Avatar fallback: if no Firestore avatarUrl, use Auth photoURL
       if (!currentProfile.avatarUrl && user.photoURL) {
         currentProfile.avatarUrl = user.photoURL;
+        console.log("[Index] avatarUrl not in Firestore, using Auth photoURL");
       }
     } else {
       currentProfile = { college: "", name: user.email, displayName: user.email, avatarUrl: user.photoURL || "" };
@@ -337,10 +381,13 @@
     const navInitialsEl = document.getElementById("navInitials");
     const navImg        = document.getElementById("navAvatarImg");
 
+    console.log("[NavAvatar] avatarUrl:", navAvatarUrl ?? "(none — initials fallback)");
+
     if (navAvatarUrl) {
       navImg.src = navAvatarUrl;
       navImg.onload  = () => { navImg.classList.add("loaded"); navInitialsEl.style.display = "none"; };
       navImg.onerror = () => {
+        console.warn("[NavAvatar] Image failed, falling back to initials");
         navImg.style.display = "none";
         navInitialsEl.style.display = "";
         navInitialsEl.textContent = (navName.split(" ").map(w => w[0] || "").slice(0,2).join("").toUpperCase()) || "?";
@@ -713,6 +760,116 @@
         <div class="skel sk-footer"></div>
       </div>`).join('');
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // STEP 6 — "Recommended for You" Section
+  // Fetches from Firestore 'recommendations' collection and renders cards
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  let recCache = {};       // { resourceId: ["id1","id2",...] }  in-memory cache
+  let activeRecId = null;  // currently displayed recommendation source
+
+  /**
+   * Fetch recommendation document for a given resourceId.
+   * Results are cached to avoid repeated Firestore reads.
+   */
+  async function fetchRecommendations(resourceId) {
+    if (recCache[resourceId] !== undefined) {
+      return recCache[resourceId];   // serve from cache
+    }
+    try {
+      const snap = await getDoc(doc(db, "recommendations", resourceId));
+      if (snap.exists()) {
+        const ids = snap.data().recommended || [];
+        recCache[resourceId] = ids;
+        console.log(`[Rec] Fetched for ${resourceId.slice(0,8)}: [${ids.slice(0,3).join(", ")}...]`);
+        return ids;
+      } else {
+        console.log(`[Rec] No recommendation doc for ${resourceId.slice(0,8)}`);
+        recCache[resourceId] = [];
+        return [];
+      }
+    } catch(err) {
+      console.warn("[Rec] Firestore fetch error:", err.message);
+      recCache[resourceId] = [];
+      return [];
+    }
+  }
+
+  /**
+   * Render the recommendation section for a given source resource.
+   * Called when user clicks/focuses a resource card.
+   */
+  async function showRecommendations(sourceResourceId) {
+    if (activeRecId === sourceResourceId) return;  // already showing
+    activeRecId = sourceResourceId;
+
+    const section = document.getElementById("recSection");
+    const grid    = document.getElementById("recGrid");
+
+    // Show loading state
+    section.style.display = "";
+    grid.innerHTML = `<p class="rec-empty">Loading recommendations…</p>`;
+
+    const recIds = await fetchRecommendations(sourceResourceId);
+
+    if (!recIds.length) {
+      grid.innerHTML = `<p class="rec-empty">No recommendations available for this resource yet — run the ML pipeline to generate them.</p>`;
+      return;
+    }
+
+    // Get matching resource objects from already-loaded allResources array
+    const recResources = recIds
+      .map(id => allResources.find(r => r.id === id))
+      .filter(Boolean);
+
+    if (!recResources.length) {
+      grid.innerHTML = `<p class="rec-empty">Recommended resources are not visible under current filters.</p>`;
+      return;
+    }
+
+    grid.innerHTML = "";
+    recResources.forEach((r, i) => {
+      const card = buildCard(r, i);
+      card.style.animationDelay = `${i * 50}ms`;
+      grid.appendChild(card);
+    });
+
+    // Smooth scroll to recommendations
+    section.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /**
+   * Wire up click events on the main grid to trigger recommendations.
+   * We use event delegation on the existing #grid element.
+   */
+  function wireRecommendationTriggers() {
+    document.getElementById("grid").addEventListener("click", e => {
+      const card = e.target.closest(".card[data-id]");
+      // Avoid triggering on delete/review/star sub-interactions
+      if (!card) return;
+      if (e.target.closest(".star,.review-toggle,.submit-review-btn,.r-btn,.download-btn")) return;
+
+      const resourceId = card.dataset.id;
+      if (resourceId) {
+        // Highlight selected card briefly
+        document.querySelectorAll(".card.rec-active").forEach(c => c.classList.remove("rec-active"));
+        card.classList.add("rec-active");
+        showRecommendations(resourceId);
+      }
+    });
+  }
+
+  // Add subtle highlight CSS for selected card
+  (function injectRecActiveStyle() {
+    const s = document.createElement("style");
+    s.textContent = `.card.rec-active { outline: 2px solid var(--gold); outline-offset: 2px; }`;
+    document.head.appendChild(s);
+  })();
+
+  // Wire triggers once DOM is ready
+  wireRecommendationTriggers();
+
 </script>
 </body>
 </html>
