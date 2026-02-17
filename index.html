@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resource Library</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inconsolata:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1710; --ink2: #3b3830; --paper: #f5f0e8; --paper2: #ede8dc;
+      --paper3: #e2dcd0; --rule: #d4cec2; --accent: #c8522a; --accent2: #e8763e;
+      --teal: #2a7a6f; --teal-dim: rgba(42,122,111,.12); --gold: #c9972a;
+      --muted: #7a7568; --shadow: rgba(26,23,16,.12);
+      --mono: 'Inconsolata', monospace; --serif: 'Playfair Display', serif;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--paper); color: var(--ink); font-family: var(--mono);
+      font-size: 13px; min-height: 100vh;
+      background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(26,23,16,.04) 27px, rgba(26,23,16,.04) 28px);
+    }
+
+    /* ── Navbar ── */
+    .navbar {
+      position: sticky; top: 0; z-index: 100; background: var(--ink);
+      border-bottom: 2px solid var(--accent); padding: .75rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; flex-wrap: wrap; box-shadow: 0 3px 18px rgba(0,0,0,.25);
+    }
+    .nav-brand { font-family: var(--serif); font-size: 1.25rem; color: var(--paper); letter-spacing: -.01em; }
+    .nav-brand span { color: var(--accent2); }
+    .nav-right { display: flex; align-items: center; gap: .75rem; }
+    .nav-user { font-size: 11.5px; color: rgba(245,240,232,.5); }
+    .nav-user strong { color: rgba(245,240,232,.9); }
+    /* Navbar avatar chip */
+    .nav-avatar-wrap {
+      display: flex; align-items: center; gap: .55rem;
+      padding: .25rem .55rem .25rem .25rem;
+      border: 1px solid rgba(245,240,232,.12); border-radius: 99px;
+    }
+    .nav-avatar {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--serif); font-size: .75rem; font-weight: 900;
+      color: white; overflow: hidden; position: relative;
+    }
+    .nav-avatar img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; border-radius: 50%;
+      opacity: 0; transition: opacity .3s;
+    }
+    .nav-avatar img.loaded { opacity: 1; }
+    .nav-avatar-name { font-size: 11px; color: rgba(245,240,232,.75); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-btn {
+      background: none; border: 1px solid rgba(245,240,232,.2);
+      color: rgba(245,240,232,.7); font-family: var(--mono); font-size: 11px;
+      letter-spacing: .05em; padding: .35rem .8rem; border-radius: 4px;
+      cursor: pointer; transition: border-color .2s, color .2s; white-space: nowrap;
+    }
+    .nav-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .nav-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .nav-btn.primary:hover { background: var(--accent2); border-color: var(--accent2); }
+
+    /* ── Hero ── */
+    .hero { background: var(--ink2); padding: 2.5rem 2rem 2rem; border-bottom: 1px solid var(--rule); }
+    .hero-inner { max-width: 1100px; margin: 0 auto; }
+    .hero h1 { font-family: var(--serif); font-size: clamp(1.8rem,4vw,2.8rem); font-weight: 900; color: var(--paper); line-height: 1.05; letter-spacing: -.02em; }
+    .hero h1 em { color: var(--accent2); font-style: normal; }
+    .hero-sub { font-size: 12px; color: rgba(245,240,232,.45); letter-spacing: .06em; text-transform: uppercase; margin-top: .4rem; }
+    .stats-row { display: flex; gap: 2rem; margin-top: 1.5rem; flex-wrap: wrap; }
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat-num { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; color: var(--paper); line-height: 1; }
+    .stat-label { font-size: 10px; color: rgba(245,240,232,.4); letter-spacing: .1em; text-transform: uppercase; }
+
+    /* ── Controls ── */
+    .controls {
+      background: var(--paper2); border-bottom: 1px solid var(--rule);
+      padding: .9rem 2rem; display: flex; align-items: center; gap: .75rem;
+      flex-wrap: wrap; position: sticky; top: 53px; z-index: 90;
+    }
+    .search-wrap { flex: 1; min-width: 180px; position: relative; }
+    .search-wrap svg { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); width: 13px; height: 13px; color: var(--muted); pointer-events: none; }
+    .search-input {
+      width: 100%; background: var(--paper); border: 1px solid var(--rule);
+      border-radius: 5px; color: var(--ink); font-family: var(--mono); font-size: 12.5px;
+      padding: .5rem .75rem .5rem 2.1rem; outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,82,42,.1); }
+    .filter-select {
+      background: var(--paper); border: 1px solid var(--rule); border-radius: 5px;
+      color: var(--ink); font-family: var(--mono); font-size: 12px;
+      padding: .5rem 2rem .5rem .75rem; outline: none; cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7568' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .6rem center;
+      transition: border-color .2s;
+    }
+    .filter-select:focus { border-color: var(--accent); }
+    .filter-select option { background: var(--paper); color: var(--ink); }
+    .count-badge { font-size: 11px; color: var(--muted); white-space: nowrap; margin-left: auto; letter-spacing: .03em; }
+    .count-badge strong { color: var(--ink); }
+
+    /* ── Main grid ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.5rem; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--paper); border: 1px solid var(--rule); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 2px 10px var(--shadow); transition: transform .2s, box-shadow .2s;
+      animation: cardIn .4s ease both;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px var(--shadow); }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .card-stripe { height: 4px; width: 100%; }
+    .card-body { padding: 1.1rem 1.25rem 1rem; flex: 1; display: flex; flex-direction: column; gap: .7rem; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+    .card-type-icon {
+      width: 34px; height: 34px; border-radius: 7px; display: grid;
+      place-items: center; font-size: 16px; flex-shrink: 0;
+      background: var(--paper2); border: 1px solid var(--rule);
+    }
+    .card-badges { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: flex-end; }
+    .badge { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; white-space: nowrap; }
+    .badge-sem  { background: var(--teal-dim); color: var(--teal); border: 1px solid rgba(42,122,111,.2); }
+    .badge-priv { background: rgba(201,151,42,.1); color: var(--gold); border: 1px solid rgba(201,151,42,.25); }
+    .badge-pub  { background: rgba(42,122,111,.08); color: var(--teal); border: 1px solid rgba(42,122,111,.18); }
+    .badge-locked { background: rgba(200,82,42,.08); color: var(--accent); border: 1px solid rgba(200,82,42,.2); }
+    .card-title { font-family: var(--serif); font-size: 1.05rem; font-weight: 700; color: var(--ink); line-height: 1.25; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-subject { font-size: 11.5px; color: var(--muted); letter-spacing: .04em; display: flex; align-items: center; gap: .35rem; }
+    .card-subject::before { content: ''; display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .1rem; }
+    .tag-chip { font-size: 10px; color: var(--accent); background: rgba(200,82,42,.07); border: 1px solid rgba(200,82,42,.18); border-radius: 3px; padding: 1px 6px; letter-spacing: .04em; }
+
+    /* Stars */
+    .card-rating { display: flex; align-items: center; gap: .5rem; margin-top: auto; }
+    .stars { display: flex; gap: 2px; }
+    .star { width: 14px; height: 14px; color: var(--rule); cursor: pointer; transition: color .15s, transform .1s; }
+    .star:hover, .star.lit { color: var(--gold); }
+    .star:hover { transform: scale(1.2); }
+    .star svg { width: 14px; height: 14px; fill: currentColor; }
+    .star.disabled { pointer-events: none; }
+    .rating-text { font-size: 10.5px; color: var(--muted); }
+
+    /* Review box */
+    .review-section { margin-top: .5rem; }
+    .review-toggle {
+      font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline;
+      background: none; border: none; font-family: var(--mono); padding: 0;
+    }
+    .review-form { display: none; margin-top: .6rem; gap: .5rem; flex-direction: column; }
+    .review-form.open { display: flex; }
+    .review-textarea {
+      width: 100%; background: var(--paper2); border: 1px solid var(--rule);
+      border-radius: 5px; color: var(--ink); font-family: var(--mono); font-size: 11.5px;
+      padding: .5rem .65rem; outline: none; resize: vertical; min-height: 60px;
+      transition: border-color .2s;
+    }
+    .review-textarea:focus { border-color: var(--accent); }
+    .submit-review-btn {
+      align-self: flex-end; background: var(--ink); color: var(--paper);
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .05em; border: none; border-radius: 4px; padding: .4rem .85rem;
+      cursor: pointer;
+      transition: background.2s, border-color.2s;
+    }
+    .submit-review-btn:hover { background: var(--accent); cursor: pointer; }
+    .existing-review { font-size: 11px; color: var(--muted); margin-top: .4rem; font-style: italic; line-height: 1.5; }
+    .existing-review strong { color: var(--ink2); font-style: normal; }
+
+    /* Access-locked overlay */
+    .locked-overlay {
+      background: rgba(245,240,232,.92); border-radius: 8px;
+      padding: .85rem 1rem; margin-top: .5rem; font-size: 11.5px;
+      color: var(--accent); text-align: center; border: 1px dashed rgba(200,82,42,.35);
+      line-height: 1.55;
+    }
+    .locked-overlay svg { width: 18px; height: 18px; margin-bottom: .3rem; display: block; margin: 0 auto .3rem; }
+
+    .card-divider { height: 1px; background: var(--rule); }
+    .card-footer { padding: .8rem 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+    .meta-row { display: flex; flex-direction: column; gap: 2px; }
+    .meta-uploader { font-size: 10.5px; color: var(--muted); }
+    .meta-date { font-size: 10px; color: var(--rule); }
+    .download-btn {
+      display: flex; align-items: center; gap: .4rem; background: var(--ink);
+      color: var(--paper); font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .06em; text-decoration: none; padding: .45rem .9rem; border-radius: 5px;
+      white-space: nowrap; border: 1.5px solid transparent; transition: background .18s, border-color .18s;
+    }
+    .download-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .download-btn svg { width: 12px; height: 12px; }
+    .download-btn.blocked { background: var(--rule); color: var(--muted); pointer-events: none; border-color: var(--rule); }
+
+    /* Skeleton */
+    .skeleton-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px var(--shadow); }
+    .skel { background: linear-gradient(90deg, var(--paper2) 25%, var(--paper3) 50%, var(--paper2) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 4px; }
+    @keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+    .sk-stripe { height: 4px; border-radius: 0; } .sk-body { padding: 1.1rem 1.25rem; display:flex; flex-direction:column; gap:.75rem; }
+    .sk-title { height: 16px; width: 80%; } .sk-sub { height: 11px; width: 50%; } .sk-tags { height: 11px; width: 65%; }
+    .sk-footer { height: 34px; background: var(--paper2); }
+
+    /* Empty / error */
+    .state-box { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--muted); animation: cardIn .4s ease; }
+    .state-box .state-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .state-box h3 { font-family: var(--serif); font-size: 1.4rem; color: var(--ink2); margin-bottom: .5rem; }
+    .state-box p { font-size: 12.5px; line-height: 1.6; max-width: 360px; margin: 0 auto; }
+
+    /* Modal backdrop for review toast */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+      background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px;
+      padding: .75rem 1.25rem; border-radius: 8px; border-left: 3px solid var(--teal);
+      box-shadow: 0 4px 24px rgba(0,0,0,.3); opacity: 0; transform: translateY(10px);
+      transition: opacity .3s, transform .3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+
+    @media (max-width: 600px) {
+      .controls { top: 48px; } .hero { padding: 1.75rem 1.25rem 1.5rem; }
+      .main { padding: 1.25rem; } .grid { grid-template-columns: 1fr; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-brand">Resource <span>Library</span></div>
+  <div class="nav-right">
+    <div class="nav-avatar-wrap" id="navAvatarWrap" style="display:none">
+      <div class="nav-avatar" id="navAvatarCircle">
+        <span id="navInitials">?</span>
+        <img id="navAvatarImg" alt="avatar"/>
+      </div>
+      <span class="nav-avatar-name" id="navUser"></span>
+    </div>
+    <button class="nav-btn primary" onclick="window.location.href='upload.html'">+ Upload</button>
+    <button class="nav-btn" id="logoutBtn">Logout</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <h1>Browse <em>Study Resources</em></h1>
+    <div class="hero-sub">Notes · Papers · Assignments · Slides</div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num" id="statTotal">—</div><div class="stat-label">Resources</div></div>
+      <div class="stat"><div class="stat-num" id="statSubjects">—</div><div class="stat-label">Subjects</div></div>
+      <div class="stat"><div class="stat-num" id="statSemesters">—</div><div class="stat-label">Semesters</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <div class="search-wrap">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+    </svg>
+    <input class="search-input" id="searchInput" type="text" placeholder="Search by title, subject, tags…"/>
+  </div>
+  <select class="filter-select" id="filterSubject"><option value="">All subjects</option></select>
+  <select class="filter-select" id="filterSemester"><option value="">All semesters</option></select>
+  <select class="filter-select" id="filterType"><option value="">All types</option></select>
+  <select class="filter-select" id="filterPrivacy"><option value="">Public & Private</option><option value="public">Public only</option><option value="private">Private only</option></select>
+  <select class="filter-select" id="sortSelect">
+    <option value="newest">Newest first</option>
+    <option value="oldest">Oldest first</option>
+    <option value="az">Title A→Z</option>
+    <option value="za">Title Z→A</option>
+    <option value="rating">Top rated</option>
+  </select>
+  <span class="count-badge" id="countBadge"></span>
+</div>
+
+<!-- Grid -->
+<div class="main"><div class="grid" id="grid"></div></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, query, orderBy, getDocs,
+    doc, getDoc, setDoc, updateDoc, increment, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCIfUlp3iyHWZysApU6OfSI1LQoE8gK1EQ",
+    authDomain: "neural-breach-hackathon.firebaseapp.com",
+    projectId: "neural-breach-hackathon",
+    storageBucket: "neural-breach-hackathon.firebasestorage.app",
+    messagingSenderId: "1046109902010",
+    appId: "1:1046109902010:web:dbffd27a203bcad1ff9e83"
+  };
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let currentUser    = null;
+  let currentProfile = null;
+  let allResources   = [];
+  let reviewsCache   = {};   // { docId: { rating, review, ratingSum, ratingCount } }
+  let myReviews      = {};   // { docId: { rating, review } }
+
+  // ── Auth guard ───────────────────────────────────────────────────────────
+  onAuthStateChanged(auth, async user => {
+    if (!user) { window.location.href = "login.html"; return; }
+    currentUser = user;
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (snap.exists()) {
+      currentProfile = snap.data();
+      // Normalise: support both 'name' (current schema) and legacy 'displayName'
+      currentProfile.name = currentProfile.name || currentProfile.displayName || user.email || "";
+      // Avatar fallback: if no Firestore avatarUrl, use Auth photoURL
+      if (!currentProfile.avatarUrl && user.photoURL) {
+        currentProfile.avatarUrl = user.photoURL;
+      }
+    } else {
+      currentProfile = { college: "", name: user.email, displayName: user.email, avatarUrl: user.photoURL || "" };
+    }
+    // ── Render navbar avatar ─────────────────────────────────────────────
+    const navName = currentProfile.name || currentProfile.displayName || user.email || "User";
+    document.getElementById("navUser").textContent = navName;
+    document.getElementById("navAvatarWrap").style.display = "";
+
+    // Avatar priority: Firestore avatarUrl → Auth photoURL → initials
+    const navAvatarUrl = currentProfile.avatarUrl || user.photoURL || null;
+    const navInitialsEl = document.getElementById("navInitials");
+    const navImg        = document.getElementById("navAvatarImg");
+
+    if (navAvatarUrl) {
+      navImg.src = navAvatarUrl;
+      navImg.onload  = () => { navImg.classList.add("loaded"); navInitialsEl.style.display = "none"; };
+      navImg.onerror = () => {
+        navImg.style.display = "none";
+        navInitialsEl.style.display = "";
+        navInitialsEl.textContent = (navName.split(" ").map(w => w[0] || "").slice(0,2).join("").toUpperCase()) || "?";
+      };
+    } else {
+      navInitialsEl.textContent = (navName.split(" ").map(w => w[0] || "").slice(0,2).join("").toUpperCase()) || "?";
+      navImg.style.display = "none";
+    }
+    await loadData();
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    await signOut(auth);
+    window.location.href = "login.html";
+  });
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function stripeColor(str) {
+    const palette = ['#c8522a','#2a7a6f','#c9972a','#5c6bc0','#2e7d32','#ad1457','#00838f','#6d4c41','#37474f','#7b1fa2'];
+    let h = 0; for (let i=0; i<(str||'').length; i++) h = (h*31+str.charCodeAt(i))>>>0;
+    return palette[h % palette.length];
+  }
+
+  function fileIcon(url) {
+    if (!url) return '📎';
+    const u = url.toLowerCase();
+    if (/\.(jpe?g|png|gif|webp|svg)(\?|$)/.test(u)) return '🖼️';
+    if (/\.pdf(\?|$)/.test(u))  return '📕';
+    if (/\.docx?(\?|$)/.test(u)) return '📝';
+    if (/\.pptx?(\?|$)/.test(u)) return '📊';
+    if (/\.xlsx?(\?|$)/.test(u)) return '📊';
+    if (/\.(mp4|mov)(\?|$)/.test(u)) return '🎬';
+    if (/\.(mp3|wav)(\?|$)/.test(u)) return '🎵';
+    if (/\.(zip|rar|tar)(\?|$)/.test(u)) return '📦';
+    return '📄';
+  }
+
+  function fmtDate(ts) {
+    if (!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  }
+
+  function tsMs(r) {
+    if (!r.timestamp) return 0;
+    return r.timestamp.toDate ? r.timestamp.toDate().getTime() : new Date(r.timestamp).getTime();
+  }
+
+  function showToast(msg, dur=3000) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), dur);
+  }
+
+  // ── Access control check ─────────────────────────────────────────────────
+  // Private resources: only same college
+  function canAccess(resource) {
+    if (resource.privacy !== "private") return true;
+    if (!currentProfile) return false;
+    const resColl = (resource.uploadedBy?.college || resource.college || "").toLowerCase().trim();
+    const myColl  = (currentProfile.college || "").toLowerCase().trim();
+    return resColl && myColl && resColl === myColl;
+  }
+
+  // ── Load data ────────────────────────────────────────────────────────────
+  async function loadData() {
+    showSkeletons(6);
+    try {
+      // Fetch all uploads ordered by timestamp
+      const q    = query(collection(db, "uploads"), orderBy("timestamp", "desc"));
+      const snap = await getDocs(q);
+      allResources = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      // Fetch all reviews (for averages)
+      const rSnap = await getDocs(collection(db, "reviews"));
+      reviewsCache = {};
+      rSnap.docs.forEach(d => {
+        const data = d.data();
+        const rid  = data.resourceId;
+        if (!reviewsCache[rid]) reviewsCache[rid] = { ratingSum: 0, ratingCount: 0, reviews: [] };
+        reviewsCache[rid].ratingSum   += data.rating || 0;
+        reviewsCache[rid].ratingCount += 1;
+        reviewsCache[rid].reviews.push(data);
+      });
+
+      // My own reviews
+      myReviews = {};
+      rSnap.docs.forEach(d => {
+        const data = d.data();
+        if (data.userId === currentUser.uid) myReviews[data.resourceId] = data;
+      });
+
+      populateFilters(allResources);
+      updateStats(allResources);
+      render();
+    } catch (err) {
+      document.getElementById("grid").innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">⚠️</div>
+          <h3>Could not load resources</h3>
+          <p>${escHtml(err.message)}</p>
+        </div>`;
+    }
+  }
+
+  // ── Filters / stats ──────────────────────────────────────────────────────
+  function populateFilters(resources) {
+    const subjects  = [...new Set(resources.map(r=>r.subject).filter(Boolean))].sort();
+    const semesters = [...new Set(resources.map(r=>r.semester).filter(Boolean))].sort();
+    const types     = [...new Set(resources.map(r=>r.resourceType).filter(Boolean))].sort();
+
+    document.getElementById("filterSubject").innerHTML  = `<option value="">All subjects</option>` + subjects.map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+    document.getElementById("filterSemester").innerHTML = `<option value="">All semesters</option>` + semesters.map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+    document.getElementById("filterType").innerHTML     = `<option value="">All types</option>` + types.map(s=>`<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+  }
+
+  function updateStats(resources) {
+    document.getElementById("statTotal").textContent    = resources.length;
+    document.getElementById("statSubjects").textContent = new Set(resources.map(r=>r.subject).filter(Boolean)).size;
+    document.getElementById("statSemesters").textContent = new Set(resources.map(r=>r.semester).filter(Boolean)).size;
+  }
+
+  // ── Render ───────────────────────────────────────────────────────────────
+  function render() {
+    const q       = document.getElementById("searchInput").value.toLowerCase().trim();
+    const subj    = document.getElementById("filterSubject").value;
+    const sem     = document.getElementById("filterSemester").value;
+    const type    = document.getElementById("filterType").value;
+    const privacy = document.getElementById("filterPrivacy").value;
+    const sort    = document.getElementById("sortSelect").value;
+
+    let list = allResources.filter(r => {
+      const hay = [r.title, r.subject, r.college, r.resourceType, ...(r.tags||[])].join(' ').toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      if (subj    && r.subject      !== subj)    return false;
+      if (sem     && r.semester     !== sem)      return false;
+      if (type    && r.resourceType !== type)     return false;
+      if (privacy && r.privacy      !== privacy)  return false;
+      return true;
+    });
+
+    list.sort((a,b) => {
+      if (sort==='newest') return tsMs(b)-tsMs(a);
+      if (sort==='oldest') return tsMs(a)-tsMs(b);
+      if (sort==='az') return (a.title||'').localeCompare(b.title||'');
+      if (sort==='za') return (b.title||'').localeCompare(a.title||'');
+      if (sort==='rating') {
+        const ra = reviewsCache[a.id] ? reviewsCache[a.id].ratingSum/reviewsCache[a.id].ratingCount : 0;
+        const rb = reviewsCache[b.id] ? reviewsCache[b.id].ratingSum/reviewsCache[b.id].ratingCount : 0;
+        return rb-ra;
+      }
+      return 0;
+    });
+
+    document.getElementById("countBadge").innerHTML = `Showing <strong>${list.length}</strong> of <strong>${allResources.length}</strong>`;
+
+    const grid = document.getElementById("grid");
+    grid.innerHTML = '';
+    if (!list.length) {
+      grid.innerHTML = `<div class="state-box"><div class="state-icon">🔍</div><h3>No results found</h3><p>Try adjusting your search or clearing the filters.</p></div>`;
+      return;
+    }
+    list.forEach((doc, i) => grid.appendChild(buildCard(doc, i)));
+  }
+
+  // ── Card builder ─────────────────────────────────────────────────────────
+  function buildCard(resource, idx) {
+    const { id, title='Untitled', subject='', semester='', tags=[], privacy='public',
+            college='', fileUrl='', uploadedBy, timestamp, resourceType='' } = resource;
+
+    const stripe    = stripeColor(subject);
+    const icon      = fileIcon(fileUrl);
+    const uploader  = uploadedBy?.email || uploadedBy?.displayName || 'Anonymous';
+    const date      = fmtDate(timestamp);
+    const access    = canAccess(resource);
+    const rv        = reviewsCache[id];
+    const avgRating = rv ? (rv.ratingSum / rv.ratingCount) : 0;
+    const myRv      = myReviews[id];
+
+    const starsHtml = Array.from({length:5},(_,i)=>`
+      <span class="star ${i<Math.round(avgRating)?'lit':''} ${myRv?'disabled':''}"
+            data-id="${escHtml(id)}" data-val="${i+1}" title="${i+1} star">
+        <svg viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 00.95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.37 2.448a1 1 0 00-.364 1.118l1.287 3.957c.3.921-.755 1.688-1.54 1.118L10 13.347l-3.95 2.878c-.784.57-1.838-.197-1.539-1.118l1.287-3.957a1 1 0 00-.364-1.118L2.065 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 00.95-.69L9.049 2.927z"/></svg>
+      </span>`).join('');
+
+    const ratingText = rv ? `${avgRating.toFixed(1)}/5 (${rv.ratingCount} review${rv.ratingCount>1?'s':''})` : 'No ratings yet';
+
+    // Review section
+    let reviewHtml = '';
+    if (myRv) {
+      reviewHtml = `<div class="existing-review"><strong>Your review (${myRv.rating}★):</strong> ${escHtml(myRv.review||'')}</div>`;
+    } else {
+      reviewHtml = `
+        <button class="review-toggle" data-id="${escHtml(id)}">Write a review</button>
+        <div class="review-form" id="rf-${escHtml(id)}">
+          <textarea class="review-textarea" id="rt-${escHtml(id)}" placeholder="Share your thoughts about this resource…"></textarea>
+          <button class="submit-review-btn" data-id="${escHtml(id)}">Submit Review</button>
+        </div>`;
+    }
+
+    // Access-locked overlay
+    let accessHtml = '';
+    if (!access) {
+      accessHtml = `
+        <div class="locked-overlay">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+          </svg>
+          Private resource — only available to ${escHtml(resource.college || 'the same college')} students
+        </div>`;
+    }
+
+    const privBadge = privacy==='private'
+      ? `<span class="badge badge-priv">Private</span>`
+      : `<span class="badge badge-pub">Public</span>`;
+    const semBadge  = semester ? `<span class="badge badge-sem">${escHtml(semester)}</span>` : '';
+    const tagsHtml  = tags.length ? tags.slice(0,4).map(t=>`<span class="tag-chip">${escHtml(t)}</span>`).join('') : '';
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${idx*55}ms`;
+    card.dataset.id = id;
+
+    card.innerHTML = `
+      <div class="card-stripe" style="background:${stripe}"></div>
+      <div class="card-body">
+        <div class="card-head">
+          <div class="card-type-icon">${icon}</div>
+          <div class="card-badges">${semBadge}${privBadge}${resourceType ? `<span class="badge badge-sem">${escHtml(resourceType)}</span>` : ''}</div>
+        </div>
+        <div class="card-title" title="${escHtml(title)}">${escHtml(title)}</div>
+        <div class="card-subject">${escHtml(subject) || '<em style="color:var(--rule)">No subject</em>'}</div>
+        ${tagsHtml ? `<div class="card-tags">${tagsHtml}</div>` : ''}
+        ${accessHtml}
+        <div class="card-rating">
+          <div class="stars">${starsHtml}</div>
+          <span class="rating-text" id="rtext-${id}">${ratingText}</span>
+        </div>
+        <div class="review-section">${reviewHtml}</div>
+      </div>
+      <div class="card-divider"></div>
+      <div class="card-footer">
+        <div class="meta-row">
+          <span class="meta-uploader" title="${escHtml(college)}">${escHtml(uploader)}</span>
+          <span class="meta-date">${date}</span>
+        </div>
+        ${fileUrl && access
+          ? `<a class="download-btn" href="${escHtml(fileUrl)}" target="_blank" rel="noopener" download>
+               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12M12 16.5V3"/>
+               </svg>
+               Download
+             </a>`
+          : `<span class="download-btn blocked">
+               <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75M3.75 21h16.5M12 13.5v3.75"/>
+               </svg>
+               Locked
+             </span>`
+        }
+      </div>`;
+    return card;
+  }
+
+  // ── Star click → submit rating (opens review box) ────────────────────────
+  let pendingRatings = {}; // { resourceId: rating } before review submitted
+
+  document.getElementById("grid").addEventListener("click", async e => {
+    // Review toggle
+    if (e.target.classList.contains("review-toggle")) {
+      const id = e.target.dataset.id;
+      document.getElementById(`rf-${id}`).classList.toggle("open");
+      return;
+    }
+    // Submit review
+    if (e.target.classList.contains("submit-review-btn")) {
+      const id     = e.target.dataset.id;
+      const rating = pendingRatings[id];
+      if (!rating) { showToast("Please select a star rating first."); return; }
+      const text = (document.getElementById(`rt-${id}`)?.value || "").trim();
+      await submitReview(id, rating, text);
+      return;
+    }
+    // Star click
+    const star = e.target.closest(".star");
+    if (!star || star.classList.contains("disabled")) return;
+    const id  = star.dataset.id;
+    const val = parseInt(star.dataset.val, 10);
+    pendingRatings[id] = val;
+    // Light up stars temporarily in the card
+    const card = star.closest(".card");
+    card.querySelectorAll(".star").forEach((s,i) => s.classList.toggle("lit", i<val));
+    // Open review form if not already
+    const rf = document.getElementById(`rf-${id}`);
+    if (rf && !rf.classList.contains("open")) rf.classList.add("open");
+  });
+
+  async function submitReview(resourceId, rating, reviewText) {
+    if (!currentUser) return;
+    const reviewId = `${resourceId}_${currentUser.uid}`;
+    try {
+      await setDoc(doc(db, "reviews", reviewId), {
+        resourceId, userId: currentUser.uid,
+        userEmail: currentUser.email || '',
+        rating, review: reviewText,
+        createdAt: serverTimestamp()
+      });
+
+      // ── Step 9: Give uploader +2 points for receiving a rating ───────────
+      const resource = allResources.find(r => r.id === resourceId);
+      const uploaderUid = resource?.uploadedBy?.uid;
+      if (uploaderUid && uploaderUid !== currentUser.uid) {
+        // Only award points if reviewer !== uploader
+        try {
+          await updateDoc(doc(db, "users", uploaderUid), { points: increment(2) });
+        } catch(e) { /* non-critical — don't block the review */ }
+      }
+
+      // Update local caches
+      myReviews[resourceId] = { rating, review: reviewText };
+      if (!reviewsCache[resourceId]) reviewsCache[resourceId] = { ratingSum: 0, ratingCount: 0, reviews: [] };
+      reviewsCache[resourceId].ratingSum   += rating;
+      reviewsCache[resourceId].ratingCount += 1;
+      showToast("✓ Review submitted! Thank you.");
+      // Re-render just this card
+      const card = document.querySelector(`.card[data-id="${resourceId}"]`);
+      if (card) {
+        const resource = allResources.find(r=>r.id===resourceId);
+        if (resource) {
+          const newCard = buildCard(resource, 0);
+          card.replaceWith(newCard);
+        }
+      }
+    } catch (err) {
+      showToast("Error saving review: " + err.message);
+    }
+  }
+
+  // ── Star hover effect ────────────────────────────────────────────────────
+  document.getElementById("grid").addEventListener("mouseover", e => {
+    const star = e.target.closest(".star:not(.disabled)");
+    if (!star) return;
+    const val  = parseInt(star.dataset.val, 10);
+    star.closest(".stars").querySelectorAll(".star").forEach((s,i) => { s.style.color = i<val ? 'var(--gold)' : ''; });
+  });
+  document.getElementById("grid").addEventListener("mouseout", e => {
+    const star = e.target.closest(".star:not(.disabled)");
+    if (!star) return;
+    star.closest(".stars").querySelectorAll(".star").forEach(s => { s.style.color = ''; });
+  });
+
+  // ── Filter listeners ─────────────────────────────────────────────────────
+  ["searchInput","filterSubject","filterSemester","filterType","filterPrivacy","sortSelect"]
+    .forEach(id => document.getElementById(id).addEventListener("input", render));
+
+  // ── Skeletons ────────────────────────────────────────────────────────────
+  function showSkeletons(n=6) {
+    document.getElementById("grid").innerHTML = Array.from({length:n},()=>`
+      <div class="skeleton-card">
+        <div class="skel sk-stripe"></div>
+        <div class="sk-body">
+          <div class="skel sk-title"></div>
+          <div class="skel sk-sub"></div>
+          <div class="skel sk-tags"></div>
+        </div>
+        <div class="skel sk-footer"></div>
+      </div>`).join('');
+  }
+</script>
+</body>
+</html>

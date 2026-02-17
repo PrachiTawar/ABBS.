@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — Resource Library</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inconsolata:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1a1710; --ink2: #3b3830; --paper: #f5f0e8; --paper2: #ede8dc;
+      --paper3: #e2dcd0; --rule: #d4cec2; --accent: #c8522a; --accent2: #e8763e;
+      --teal: #2a7a6f; --teal-dim: rgba(42,122,111,.12); --gold: #c9972a;
+      --gold-dim: rgba(201,151,42,.12); --muted: #7a7568; --shadow: rgba(26,23,16,.12);
+      --error: #c0392b; --error-dim: rgba(192,57,43,.08);
+      --mono: 'Inconsolata', monospace; --serif: 'Playfair Display', serif;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--paper); color: var(--ink); font-family: var(--mono);
+      font-size: 13px; min-height: 100vh;
+      background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(26,23,16,.04) 27px, rgba(26,23,16,.04) 28px);
+    }
+
+    /* ── Navbar ─────────────────────────────────────────────────────────── */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--ink); border-bottom: 2px solid var(--accent);
+      padding: .75rem 2rem; display: flex; align-items: center;
+      justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      box-shadow: 0 3px 18px rgba(0,0,0,.25);
+    }
+    .nav-brand { font-family: var(--serif); font-size: 1.25rem; color: var(--paper); letter-spacing: -.01em; }
+    .nav-brand span { color: var(--accent2); }
+    .nav-right { display: flex; align-items: center; gap: .65rem; }
+    .nav-btn {
+      background: none; border: 1px solid rgba(245,240,232,.2);
+      color: rgba(245,240,232,.7); font-family: var(--mono); font-size: 11px;
+      letter-spacing: .05em; padding: .35rem .8rem; border-radius: 4px;
+      cursor: pointer; text-decoration: none; transition: border-color .2s, color .2s; white-space: nowrap;
+    }
+    .nav-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+    .nav-btn.accent { background: var(--accent); border-color: var(--accent); color: white; }
+    .nav-btn.accent:hover { background: var(--accent2); border-color: var(--accent2); }
+
+    /* ── Page layout ─────────────────────────────────────────────────────── */
+    .page { max-width: 1080px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
+
+    /* ── Profile hero ────────────────────────────────────────────────────── */
+    .profile-hero {
+      background: var(--ink2); border-radius: 14px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.05);
+      box-shadow: 0 4px 32px rgba(26,23,16,.18);
+      margin-bottom: 2rem; animation: fadeUp .4s ease both;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+    .profile-banner {
+      height: 80px;
+      background: repeating-linear-gradient(135deg, var(--accent) 0px, var(--accent) 2px, transparent 2px, transparent 18px),
+                  repeating-linear-gradient(225deg, var(--accent2) 0px, var(--accent2) 1px, transparent 1px, transparent 24px),
+                  var(--ink);
+      opacity: .7;
+    }
+    .profile-body { padding: 0 2rem 2rem; }
+    .profile-avatar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      margin-top: -36px; border: 4px solid var(--ink2);
+      margin-bottom: 1rem; box-shadow: 0 4px 16px rgba(200,82,42,.3);
+      position: relative; overflow: hidden; flex-shrink: 0;
+    }
+    /* Real photo — sits on top of the initials fallback */
+    #avatarImg {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; border-radius: 50%;
+      display: none;          /* hidden until a valid URL loads */
+      transition: opacity .3s ease;
+    }
+    #avatarImg { opacity: 0; }
+    #avatarImg.loaded { display: block; opacity: 1; }
+    /* Initials text — centred inside the avatar circle */
+    #profileInitials {
+      position: relative; z-index: 1;
+      font-family: var(--serif); font-size: 1.65rem; font-weight: 900;
+      color: white; line-height: 1; letter-spacing: -.02em;
+      pointer-events: none; user-select: none;
+    }
+    .profile-name {
+      font-family: var(--serif); font-size: 1.7rem; font-weight: 900;
+      color: var(--paper); letter-spacing: -.02em; line-height: 1.1;
+    }
+    .profile-email { font-size: 12px; color: rgba(245,240,232,.45); margin-top: .25rem; letter-spacing: .03em; }
+    .profile-college {
+      display: inline-flex; align-items: center; gap: .4rem;
+      background: rgba(245,240,232,.08); border: 1px solid rgba(245,240,232,.12);
+      border-radius: 5px; padding: .3rem .75rem; font-size: 11.5px;
+      color: rgba(245,240,232,.6); margin-top: .65rem; letter-spacing: .03em;
+    }
+    .profile-college svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    /* ── Stats grid ──────────────────────────────────────────────────────── */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1rem; margin-bottom: 2rem;
+      animation: fadeUp .45s ease .05s both;
+    }
+    .stat-card {
+      background: white; border: 1px solid var(--rule); border-radius: 10px;
+      padding: 1.35rem 1.5rem; box-shadow: 0 2px 10px var(--shadow);
+      display: flex; flex-direction: column; gap: .3rem;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px var(--shadow); }
+    .stat-card .s-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .stat-card .s-value {
+      font-family: var(--serif); font-size: 2.4rem; font-weight: 900;
+      color: var(--ink); line-height: 1;
+    }
+    .stat-card .s-sub { font-size: 11px; color: var(--muted); }
+    .stat-card.gold   { border-top: 3px solid var(--gold); }
+    .stat-card.accent { border-top: 3px solid var(--accent); }
+    .stat-card.teal   { border-top: 3px solid var(--teal); }
+    .stat-card.gold   .s-value { color: var(--gold); }
+    .stat-card.accent .s-value { color: var(--accent); }
+    .stat-card.teal   .s-value { color: var(--teal); }
+
+    /* ── Section headers ─────────────────────────────────────────────────── */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.25rem; animation: fadeUp .5s ease .1s both;
+    }
+    .section-title {
+      font-family: var(--serif); font-size: 1.35rem; font-weight: 700;
+      color: var(--ink); letter-spacing: -.01em;
+    }
+    .section-title span { color: var(--accent); }
+
+    /* ── Resource list ───────────────────────────────────────────────────── */
+    .resource-list { display: flex; flex-direction: column; gap: .85rem; animation: fadeUp .5s ease .12s both; }
+
+    .resource-row {
+      background: white; border: 1px solid var(--rule); border-radius: 10px;
+      padding: 1rem 1.25rem; display: flex; align-items: center; gap: 1rem;
+      box-shadow: 0 1px 6px var(--shadow); transition: transform .18s, box-shadow .18s;
+    }
+    .resource-row:hover { transform: translateX(3px); box-shadow: 0 3px 14px var(--shadow); }
+
+    .r-icon {
+      width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+      background: var(--paper2); border: 1px solid var(--rule);
+      display: grid; place-items: center; font-size: 18px;
+    }
+
+    .r-info { flex: 1; min-width: 0; }
+    .r-title {
+      font-family: var(--serif); font-size: 1rem; font-weight: 700; color: var(--ink);
+      line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .r-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+    .r-badge {
+      font-size: 10px; letter-spacing: .06em; text-transform: uppercase;
+      padding: 2px 7px; border-radius: 3px; white-space: nowrap;
+    }
+    .r-badge.subject  { background: var(--teal-dim);   color: var(--teal);   border: 1px solid rgba(42,122,111,.2); }
+    .r-badge.sem      { background: var(--gold-dim);    color: var(--gold);   border: 1px solid rgba(201,151,42,.25); }
+    .r-badge.type     { background: var(--paper2);      color: var(--muted);  border: 1px solid var(--rule); }
+    .r-badge.priv     { background: rgba(200,82,42,.08); color: var(--accent); border: 1px solid rgba(200,82,42,.2); }
+    .r-badge.pub      { background: var(--teal-dim);    color: var(--teal);   border: 1px solid rgba(42,122,111,.18); }
+    .r-date { font-size: 10.5px; color: var(--muted); margin-top: .3rem; }
+
+    .r-actions { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+    .r-btn {
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      letter-spacing: .04em; padding: .38rem .75rem; border-radius: 5px;
+      cursor: pointer; border: 1px solid transparent; transition: all .18s;
+      text-decoration: none; display: flex; align-items: center; gap: .35rem;
+    }
+    .r-btn svg { width: 11px; height: 11px; flex-shrink: 0; }
+    .r-btn.view   { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .r-btn.view:hover { background: var(--accent); border-color: var(--accent); }
+    .r-btn.delete { background: var(--error-dim); color: var(--error); border-color: rgba(192,57,43,.25); }
+    .r-btn.delete:hover { background: var(--error); color: white; border-color: var(--error); }
+    .r-btn:disabled { opacity: .4; pointer-events: none; }
+
+    /* ── Empty state ─────────────────────────────────────────────────────── */
+    .empty-state {
+      text-align: center; padding: 3.5rem 2rem;
+      background: white; border: 1px dashed var(--rule); border-radius: 10px;
+      color: var(--muted);
+    }
+    .empty-state .e-icon { font-size: 2.8rem; margin-bottom: .75rem; }
+    .empty-state h3 { font-family: var(--serif); font-size: 1.25rem; color: var(--ink2); margin-bottom: .4rem; }
+    .empty-state p { font-size: 12.5px; line-height: 1.6; max-width: 300px; margin: 0 auto .85rem; }
+
+    /* ── Skeleton ────────────────────────────────────────────────────────── */
+    .skel { background: linear-gradient(90deg, var(--paper2) 25%, var(--paper3) 50%, var(--paper2) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 4px; }
+    @keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+    .sk-row { background: white; border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.25rem; display:flex; align-items:center; gap:1rem; box-shadow: 0 1px 6px var(--shadow); }
+    .sk-icon { width:40px; height:40px; border-radius:8px; flex-shrink:0; }
+    .sk-body { flex:1; display:flex; flex-direction:column; gap:.5rem; }
+    .sk-t1 { height:14px; width:65%; }
+    .sk-t2 { height:10px; width:40%; }
+
+    /* ── Confirm modal ───────────────────────────────────────────────────── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(26,23,16,.55);
+      z-index: 500; align-items: center; justify-content: center; padding: 1rem;
+      backdrop-filter: blur(3px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: white; border-radius: 14px; padding: 2rem;
+      max-width: 380px; width: 100%; box-shadow: 0 12px 50px rgba(26,23,16,.3);
+      animation: fadeUp .25s ease;
+    }
+    .modal h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); margin-bottom: .5rem; }
+    .modal p  { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-bottom: 1.25rem; }
+    .modal-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+    .btn-cancel { background: var(--paper2); color: var(--ink2); border: 1px solid var(--rule); font-family: var(--mono); font-size: 12px; padding: .5rem 1rem; border-radius: 6px; cursor: pointer; transition: background .15s; }
+    .btn-cancel:hover { background: var(--paper3); }
+    .btn-confirm-del { background: var(--error); color: white; border: none; font-family: var(--mono); font-size: 12px; font-weight: 600; padding: .5rem 1.1rem; border-radius: 6px; cursor: pointer; transition: opacity .15s; }
+    .btn-confirm-del:hover { opacity: .85; }
+
+    /* ── Toast ───────────────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+      background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px;
+      padding: .75rem 1.25rem; border-radius: 8px; border-left: 3px solid var(--teal);
+      box-shadow: 0 4px 24px rgba(0,0,0,.3); opacity: 0; transform: translateY(10px);
+      transition: opacity .3s, transform .3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.error { border-left-color: var(--error); }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .page { padding: 1.5rem 1rem 3rem; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .stats-grid .stat-card:last-child { grid-column: 1/-1; }
+      .profile-body { padding: 0 1.25rem 1.5rem; }
+      .resource-row { flex-wrap: wrap; }
+      .r-actions { width: 100%; justify-content: flex-end; margin-top: .25rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-brand">Resource <span>Library</span></div>
+  <div class="nav-right">
+    <a href="index.html"   class="nav-btn">Browse</a>
+    <a href="upload.html"  class="nav-btn accent">+ Upload</a>
+    <button id="logoutBtn" class="nav-btn">Logout</button>
+  </div>
+</nav>
+
+<!-- Page -->
+<div class="page">
+
+  <!-- Profile Hero -->
+  <div class="profile-hero" id="profileHero" style="display:none">
+    <div class="profile-banner"></div>
+    <div class="profile-body">
+      <div class="profile-avatar" id="profileAvatar">
+        <!-- Real photo (shown when URL resolves) -->
+        <img id="avatarImg" alt="Profile photo"/>
+        <!-- Initials fallback (shown when no photo) -->
+        <span id="profileInitials">?</span>
+      </div>
+      <div class="profile-name"   id="profileName">Loading…</div>
+      <div class="profile-email"  id="profileEmail"></div>
+      <div class="profile-college" id="profileCollege" style="display:none">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"/>
+        </svg>
+        <span id="profileCollegeText"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card gold">
+      <div class="s-label">Points Earned</div>
+      <div class="s-value" id="statPoints">—</div>
+      <div class="s-sub">Keep uploading &amp; getting rated!</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="s-label">Total Uploads</div>
+      <div class="s-value" id="statUploads">—</div>
+      <div class="s-sub">Resources shared with community</div>
+    </div>
+    <div class="stat-card teal">
+      <div class="s-label">Reviews Received</div>
+      <div class="s-value" id="statReviews">—</div>
+      <div class="s-sub">Ratings on your resources</div>
+    </div>
+  </div>
+
+  <!-- Resources list -->
+  <div class="section-head">
+    <div class="section-title">My <span>Uploads</span></div>
+    <a href="upload.html" class="nav-btn accent" style="font-size:12px">+ New Upload</a>
+  </div>
+  <div class="resource-list" id="resourceList">
+    <!-- skeleton -->
+    ${['','',''].map(()=>`
+    <div class="sk-row">
+      <div class="skel sk-icon"></div>
+      <div class="sk-body"><div class="skel sk-t1"></div><div class="skel sk-t2"></div></div>
+    </div>`).join('')}
+  </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3>Delete Resource?</h3>
+    <p>This will permanently remove the resource from the library. This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modalCancel">Cancel</button>
+      <button class="btn-confirm-del" id="modalConfirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, query, where, getDocs,
+    doc, getDoc, deleteDoc, updateDoc, increment
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCIfUlp3iyHWZysApU6OfSI1LQoE8gK1EQ",
+    authDomain: "neural-breach-hackathon.firebaseapp.com",
+    projectId: "neural-breach-hackathon",
+    storageBucket: "neural-breach-hackathon.firebasestorage.app",
+    messagingSenderId: "1046109902010",
+    appId: "1:1046109902010:web:dbffd27a203bcad1ff9e83"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let currentUser    = null;
+  let pendingDeleteId = null;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fileIcon(url='') {
+    const u = url.toLowerCase();
+    if (/\.(jpe?g|png|gif|webp|svg)/.test(u)) return '🖼️';
+    if (/\.pdf/.test(u))   return '📕';
+    if (/\.docx?/.test(u)) return '📝';
+    if (/\.pptx?/.test(u)) return '📊';
+    if (/\.xlsx?/.test(u)) return '📊';
+    if (/\.(mp4|mov)/.test(u)) return '🎬';
+    if (/\.(mp3|wav)/.test(u)) return '🎵';
+    if (/\.(zip|rar|tar)/.test(u)) return '📦';
+    return '📄';
+  }
+  function fmtDate(ts) {
+    if (!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  }
+  function showToast(msg, isError=false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isError ? ' error' : '');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+  function initials(name='') {
+    return name.split(' ').map(w=>w[0]||'').slice(0,2).join('').toUpperCase() || '?';
+  }
+
+  // ── Auth guard ────────────────────────────────────────────────────────────
+  onAuthStateChanged(auth, async user => {
+    if (!user) { window.location.href = 'login.html'; return; }
+    currentUser = user;
+    await loadDashboard();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await signOut(auth);
+    window.location.href = 'login.html';
+  });
+
+  // ── Load everything ───────────────────────────────────────────────────────
+  async function loadDashboard() {
+    const [profileSnap, uploadsSnap, reviewsSnap] = await Promise.all([
+      getDoc(doc(db, 'users', currentUser.uid)),
+      getDocs(query(collection(db, 'uploads'), where('uploadedBy.uid', '==', currentUser.uid))),
+      getDocs(collection(db, 'reviews'))
+    ]);
+
+    // Profile
+    const profile = profileSnap.exists() ? profileSnap.data() : {
+      displayName: currentUser.email?.split('@')[0] || 'User',
+      email: currentUser.email || '',
+      college: '',
+      points: 0,
+      uploadsCount: 0
+    };
+
+    renderProfile(profile);
+
+    // Uploads
+    const uploads = uploadsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    uploads.sort((a,b) => {
+      const ta = a.timestamp?.toDate?.()?.getTime?.() || 0;
+      const tb = b.timestamp?.toDate?.()?.getTime?.() || 0;
+      return tb - ta;
+    });
+
+    // Reviews received on my resources
+    const myIds = new Set(uploads.map(u => u.id));
+    const myReviewCount = reviewsSnap.docs.filter(d => myIds.has(d.data().resourceId)).length;
+
+    // Stats
+    document.getElementById('statPoints').textContent  = profile.points || 0;
+    document.getElementById('statUploads').textContent = uploads.length;
+    document.getElementById('statReviews').textContent = myReviewCount;
+
+    renderResourceList(uploads);
+  }
+
+  // ── Render profile ────────────────────────────────────────────────────────
+  function renderProfile(p) {
+    console.log('[Avatar] renderProfile called with:', p);
+
+    document.getElementById('profileHero').style.display = '';
+    // Support both 'displayName' (legacy) and 'name' (current Firestore schema)
+    document.getElementById('profileName').textContent  = p.name || p.displayName || currentUser.displayName || currentUser.email || 'Anonymous';
+    document.getElementById('profileEmail').textContent = p.email || currentUser.email || '';
+
+    if (p.college) {
+      document.getElementById('profileCollegeText').textContent = p.college;
+      document.getElementById('profileCollege').style.display = 'inline-flex';
+    }
+
+    // ── Avatar priority chain ─────────────────────────────────────────────
+    // Priority 1: avatarUrl field from Firestore user document
+    // Priority 2: Firebase Auth photoURL
+    // Priority 3: Generated initials placeholder (CSS + text fallback)
+    const firestoreAvatar = p.avatarUrl || null;
+    const authAvatar      = currentUser.photoURL || null;
+
+    console.log('[Avatar] Firestore avatarUrl:', firestoreAvatar);
+    console.log('[Avatar] Auth photoURL:', authAvatar);
+
+    const avatarUrl = firestoreAvatar || authAvatar || null;
+    console.log('[Avatar] Resolved URL to use:', avatarUrl ?? '(none — using initials)');
+
+    const img           = document.getElementById('avatarImg');
+    const initialsEl    = document.getElementById('profileInitials');
+    const avatarWrapper = document.getElementById('profileAvatar');
+
+    if (avatarUrl) {
+      // Attempt to load the real photo
+      img.removeAttribute('style');   // clear any previous display:none
+      img.src = avatarUrl;
+      console.log('[Avatar] Setting img.src →', avatarUrl);
+
+      img.onload = () => {
+        console.log('[Avatar] ✓ Image loaded successfully');
+        img.classList.add('loaded');      // reveal the photo (opacity:0 → 1)
+        initialsEl.style.display = 'none'; // hide initials text
+      };
+
+      img.onerror = () => {
+        // URL existed but failed to load (CORS, deleted, 404, etc.)
+        console.warn('[Avatar] ✗ Image failed to load for URL:', avatarUrl);
+        img.classList.remove('loaded');
+        img.style.display = 'none';
+        initialsEl.style.display = '';
+        initialsEl.textContent = initials(p.displayName || p.name || p.email || '?');
+        console.log('[Avatar] Falling back to initials:', initialsEl.textContent);
+      };
+    } else {
+      // No URL at all → show initials immediately, no broken img
+      console.log('[Avatar] No URL found — rendering initials fallback');
+      img.style.display = 'none';
+      initialsEl.style.display = '';
+      initialsEl.textContent = initials(p.displayName || p.name || p.email || '?');
+    }
+  }
+
+  // ── Render uploads list ───────────────────────────────────────────────────
+  function renderResourceList(uploads) {
+    const list = document.getElementById('resourceList');
+    if (!uploads.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="e-icon">📭</div>
+          <h3>No uploads yet</h3>
+          <p>Share your notes, papers, and assignments with your college community.</p>
+          <a href="upload.html" class="nav-btn accent" style="display:inline-flex;margin-top:.5rem;font-size:12px;text-decoration:none">+ Upload your first resource</a>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = uploads.map((r, i) => `
+      <div class="resource-row" style="animation:fadeUp .4s ease ${i*45}ms both" data-id="${escHtml(r.id)}">
+        <div class="r-icon">${fileIcon(r.fileUrl)}</div>
+        <div class="r-info">
+          <div class="r-title" title="${escHtml(r.title)}">${escHtml(r.title || 'Untitled')}</div>
+          <div class="r-meta">
+            ${r.subject      ? `<span class="r-badge subject">${escHtml(r.subject)}</span>` : ''}
+            ${r.semester     ? `<span class="r-badge sem">${escHtml(r.semester)}</span>` : ''}
+            ${r.resourceType ? `<span class="r-badge type">${escHtml(r.resourceType)}</span>` : ''}
+            <span class="r-badge ${r.privacy==='private'?'priv':'pub'}">${escHtml(r.privacy||'public')}</span>
+          </div>
+          <div class="r-date">${fmtDate(r.timestamp)}</div>
+        </div>
+        <div class="r-actions">
+          ${r.fileUrl
+            ? `<a href="${escHtml(r.fileUrl)}" target="_blank" rel="noopener" class="r-btn view">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/>
+                </svg>
+                View
+               </a>`
+            : ''}
+          <button class="r-btn delete" data-id="${escHtml(r.id)}" data-title="${escHtml(r.title||'this resource')}">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/>
+            </svg>
+            Delete
+          </button>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── Delete flow ───────────────────────────────────────────────────────────
+  document.getElementById('resourceList').addEventListener('click', e => {
+    const btn = e.target.closest('.delete');
+    if (!btn) return;
+    pendingDeleteId = btn.dataset.id;
+    document.getElementById('modalBg').classList.add('open');
+  });
+
+  document.getElementById('modalCancel').addEventListener('click', () => {
+    document.getElementById('modalBg').classList.remove('open');
+    pendingDeleteId = null;
+  });
+
+  document.getElementById('modalBg').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalBg')) {
+      document.getElementById('modalBg').classList.remove('open');
+      pendingDeleteId = null;
+    }
+  });
+
+  document.getElementById('modalConfirm').addEventListener('click', async () => {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    document.getElementById('modalBg').classList.remove('open');
+    pendingDeleteId = null;
+
+    // Disable the delete button immediately
+    const btn = document.querySelector(`.r-btn.delete[data-id="${id}"]`);
+    if (btn) { btn.disabled = true; btn.textContent = 'Deleting…'; }
+
+    try {
+      // Delete the upload document
+      await deleteDoc(doc(db, 'uploads', id));
+
+      // Decrement user's uploadsCount (but not below 0)
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        uploadsCount: increment(-1)
+      });
+
+      // Remove row from DOM
+      const row = document.querySelector(`.resource-row[data-id="${id}"]`);
+      if (row) { row.style.opacity = '0'; row.style.transform = 'translateX(12px)'; row.style.transition = 'all .3s ease'; setTimeout(() => row.remove(), 320); }
+
+      // Update stats
+      const cur = parseInt(document.getElementById('statUploads').textContent) || 1;
+      document.getElementById('statUploads').textContent = Math.max(0, cur - 1);
+
+      showToast('✓ Resource deleted successfully.');
+    } catch(err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<svg ...></svg> Delete'; }
+      showToast('Error deleting resource: ' + err.message, true);
+    }
+  });
+</script>
+</body>
+</html>
